@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless CRUD API with Lambda, API Gateway, and DynamoDB
+
+Globals:
+  Function:
+    Runtime: dotnet8
+    Timeout: 10
+    MemorySize: 512
+    Tracing: Active
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        ITEMS_TABLE_NAME: 
+          Ref: ItemsTable
+
+Resources:
+  CreateItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/ItemsApi/
+      Handler: ItemsApi::ItemsApi.CreateItemFunction::FunctionHandler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName:
+              Ref: ItemsTable
+      Events:
+        CreateItem:
+          Type: Api
+          Properties:
+            Path: /items
+            Method: post
+
+  GetItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/ItemsApi/
+      Handler: ItemsApi::ItemsApi.GetItemFunction::FunctionHandler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName:
+              Ref: ItemsTable
+      Events:
+        GetItem:
+          Type: Api
+          Properties:
+            Path: /items/{itemId}
+            Method: get
+
+  UpdateItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/ItemsApi/
+      Handler: ItemsApi::ItemsApi.UpdateItemFunction::FunctionHandler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName:
+              Ref: ItemsTable
+      Events:
+        UpdateItem:
+          Type: Api
+          Properties:
+            Path: /items/{itemId}
+            Method: put
+
+  DeleteItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/ItemsApi/
+      Handler: ItemsApi::ItemsApi.DeleteItemFunction::FunctionHandler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName:
+              Ref: ItemsTable
+      Events:
+        DeleteItem:
+          Type: Api
+          Properties:
+            Path: /items/{itemId}
+            Method: delete
+
+  OpenApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/ItemsApi/
+      Handler: ItemsApi::ItemsApi.OpenApiFunction::FunctionHandler
+      Policies:
+        - AWSLambdaBasicExecutionRole
+      Events:
+        GetOpenApi:
+          Type: Api
+          Properties:
+            Path: /openapi.json
+            Method: get
+
+  SwaggerUiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/ItemsApi/
+      Handler: ItemsApi::ItemsApi.SwaggerUiFunction::FunctionHandler
+      Policies:
+        - AWSLambdaBasicExecutionRole
+      Events:
+        GetSwaggerUi:
+          Type: Api
+          Properties:
+            Path: /swagger
+            Method: get
+
+  ItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Items
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: itemId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: itemId
+          KeyType: HASH
+
+Outputs:
+  ApiBaseUrl:
+    Description: API Gateway base URL
+    Value:
+      Fn::Sub: "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+  SwaggerUiUrl:
+    Description: Swagger UI URL
+    Value:
+      Fn::Sub: "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/swagger"
+  OpenApiUrl:
+    Description: OpenAPI document URL
+    Value:
+      Fn::Sub: "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/openapi.json"
+  ItemsTableName:
+    Description: DynamoDB table name
+    Value:
+      Ref: ItemsTable
